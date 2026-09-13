@@ -169,7 +169,7 @@
 
 <div class="header">
   <h1>SAUERSONG<span>+</span></h1>
-  <div class="subtitle">Erweiterungsset &middot; 180 Karten</div>
+  <div class="subtitle">Erweiterungsset &middot; 210 Karten</div>
   <div class="build-info" id="buildInfo">Version: …</div>
 </div>
 
@@ -213,7 +213,7 @@
         <div class="more-body">
           <div class="or-divider" style="margin-top:2px">Manuell</div>
           <div class="manual-input-row">
-            <input type="number" id="manualInput" min="1" max="180" placeholder="Nr." inputmode="numeric">
+            <input type="number" id="manualInput" min="1" max="210" placeholder="Nr." inputmode="numeric">
             <button class="btn btn-secondary btn-small" onclick="playManual()">&#9654; Play</button>
           </div>
 
@@ -258,7 +258,7 @@
   <div id="screen-playing" class="screen">
     <div class="playing-card">
       <div class="playing-cardline">
-        Karte <span id="playingNumber">?</span> <span class="playing-total">von 180</span>
+        Karte <span id="playingNumber">?</span> <span class="playing-total">von 210</span>
       </div>
       <div class="playing-subtle">Scan l&auml;uft weiter in der App (Spotify bleibt im Hintergrund)</div>
     </div>
@@ -310,7 +310,7 @@
 
   <!-- SONG LIST -->
   <div id="screen-songs" class="screen">
-    <h2 style="font-size:18px">Alle 180 Songs</h2>
+    <h2 style="font-size:18px">Alle 210 Songs</h2>
     <div class="song-grid" id="songGrid"></div>
     <button class="btn btn-secondary btn-small" onclick="showHome()" style="margin-top:8px">&#8592; Zur&uuml;ck</button>
   </div>
@@ -533,6 +533,37 @@ const SONGS = [
   { id:178, year:1999, title:"MfG",                                artist:"Die Fantastischen Vier",         spotify:"4BwQLePZSn9X2HoTwNpoLg" },
   { id:179, year:2003, title:"Nur ein Wort",                       artist:"Wir sind Helden",                spotify:"4hYinIaRxdaoEFSQni6K6I" },
   { id:180, year:2004, title:"Perfekte Welle",                     artist:"Juli",                           spotify:"2LV5joNDrsyuXEh4FBARVK" },
+  // ── Set 7 – Radio Gong 96.3: Aktuelle Hits + 2000er (181-210) ──
+  { id:181, year:2025, title:"Golden", artist:"HUNTR/X, EJAE, Audrey Nuna & REI AMI", spotify:"5Cp75TUMrHF6c8xbhdligS" },
+  { id:182, year:2025, title:"Ordinary", artist:"Alex Warren", spotify:"6qqrTXSdwiJaq8SO0X2lSe" },
+  { id:183, year:2000, title:"Around the World (La La La La La)", artist:"ATC", spotify:"7CvOnbFdnIoXMQ4eFCo5lB" },
+  { id:184, year:2025, title:"The Fate of Ophelia", artist:"Taylor Swift", spotify:"53iuhJlwXhSER5J2IYYv1W" },
+  { id:185, year:2026, title:"Dai Dai", artist:"Shakira & Burna Boy", spotify:"0kosUz0jePvjiz4ctmR6wL" },
+  { id:186, year:2026, title:"Animal", artist:"KATSEYE", spotify:"3ouNEk0tv5TTi8VWMe1xbX" },
+  { id:187, year:2001, title:"Can't Get You Out of My Head", artist:"Kylie Minogue", spotify:"3E7ZwUMJFqpsDOJzEkBrQ7" },
+  { id:188, year:2025, title:"Where Is My Husband!", artist:"RAYE", spotify:"55lijDD6OAjLFFUHU9tcDm" },
+  { id:189, year:2026, title:"An meiner Seite", artist:"Helene Fischer", spotify:"2eCov3IL9WM18dOtIHJ5dy" },
+  { id:190, year:2026, title:"Verschwommen", artist:"Ski Aggu", spotify:"1km0nSYg3uFU7ezuRbbwyL" },
+  { id:191, year:2002, title:"Sk8er Boi", artist:"Avril Lavigne", spotify:"00Mb3DuaIH1kjrwOku9CGU" },
+  { id:192, year:2025, title:"Jamaican (Bam Bam)", artist:"HUGEL & SOLTO", spotify:"1ExjoMeJQxAYtHFke6eW31" },
+  { id:193, year:2026, title:"drop dead", artist:"Olivia Rodrigo", spotify:"6gkbtMtioHgtyGjrMel6ei" },
+  { id:194, year:2026, title:"I Just Might", artist:"Bruno Mars", spotify:"12bYYQaLqHliSXvRIYlq8G" },
+  { id:195, year:2003, title:"Seven Nation Army", artist:"The White Stripes", spotify:"3dPQuX8Gs42Y7b454ybpMR" },
+  { id:196, year:2026, title:"Movin' To The Sun", artist:"HUGEL, Imael Angel & Ultra Naté", spotify:"25DgjoTlKK8KjstM4cZ8L2" },
+  { id:197, year:2026, title:"I Knew It, I Knew You", artist:"Taylor Swift", spotify:"5uPaqMMt59KGrdKIitDRqa" },
+  { id:198, year:2026, title:"Fever Dream", artist:"Alex Warren", spotify:"7ogpGbKc4Io6NCU6ydxXwZ" },
+  { id:199, year:2005, title:"Bad Day", artist:"Daniel Powter", spotify:"0mUyMawtxj1CJ76kn9gIZK" },
+  { id:200, year:2026, title:"hate that i made you love me", artist:"Ariana Grande", spotify:"20jbSiX29FDX4oQxBXyUEi" },
+  { id:201, year:2026, title:"Chaos", artist:"Apache 207", spotify:"6Ni4GeIC5CRgDC1okpGwWH" },
+  { id:202, year:2026, title:"Inundauswendig", artist:"The Chainsmokers & makko", spotify:"1DOVkuzAdnyHgDJXbp92Wq" },
+  { id:203, year:2006, title:"Hips Don't Lie", artist:"Shakira ft. Wyclef Jean", spotify:"3ZFTkvIE7kyPt6Nu3PEa7V" },
+  { id:204, year:2026, title:"Stupid Song", artist:"Olivia Rodrigo", spotify:"4LfCY65LvojKjWEnU7fNN4" },
+  { id:205, year:2026, title:"zwei Punkte", artist:"Paula Hartmann", spotify:"3BPBWV7zlW6uxSl3PESNGM" },
+  { id:206, year:2026, title:"Mr. Know It All", artist:"Teddy Swims", spotify:"2g5kPQh1EexoG8kGZH2nOZ" },
+  { id:207, year:2007, title:"Umbrella", artist:"Rihanna ft. Jay-Z", spotify:"49FYlytm3dAAraYgpoJZux" },
+  { id:208, year:2026, title:"Talk To You", artist:"ANOTR ft. 54 Ultra", spotify:"0kl6Ozan3fuUdCl6TlB15v" },
+  { id:209, year:2026, title:"New Religion", artist:"Bebe Rexha & Faithless", spotify:"2Lb9ww5vZAnveWnrFQfAKR" },
+  { id:210, year:2008, title:"Viva la Vida", artist:"Coldplay", spotify:"1mea3bSkSGXuIRvnydlB5b" },
 ];
 
 // ══════════════════════════════════════════════
@@ -1673,14 +1704,14 @@ function extractCardNumber(raw) {
     const qp = u.searchParams.get('card') || u.searchParams.get('karte') || u.searchParams.get('c');
     if (qp) {
       const n = parseInt(qp, 10);
-      if (n >= 1 && n <= 180) return n;
+      if (n >= 1 && n <= SONGS.length) return n;
     }
     // last path segment that is 1-2 digits
     const segs = u.pathname.split('/').filter(Boolean);
     for (let i = segs.length - 1; i >= 0; i--) {
       if (/^\d{1,3}$/.test(segs[i])) {
         const n = parseInt(segs[i], 10);
-        if (n >= 1 && n <= 180) return n;
+        if (n >= 1 && n <= SONGS.length) return n;
       }
     }
   } catch {}
@@ -1689,18 +1720,18 @@ function extractCardNumber(raw) {
   const m1 = text.match(/[?&](?:card|karte|c)=(\d{1,3})/i);
   if (m1) {
     const n = parseInt(m1[1], 10);
-    if (n >= 1 && n <= 180) return n;
+    if (n >= 1 && n <= SONGS.length) return n;
   }
   const m2 = text.match(/(?:SAUERSONG|HITSTER|H\+|KARTE|CARD)[^\d]{0,10}(\d{1,3})/i);
   if (m2) {
     const n = parseInt(m2[1], 10);
-    if (n >= 1 && n <= 180) return n;
+    if (n >= 1 && n <= SONGS.length) return n;
   }
 
   // 3) plain number
   if (/^\d{1,3}$/.test(text)) {
     const n = parseInt(text, 10);
-    if (n >= 1 && n <= 180) return n;
+    if (n >= 1 && n <= SONGS.length) return n;
   }
 
   return null;
@@ -1771,7 +1802,7 @@ function onScanSuccess(decodedText) {
   scanProcessing = true;
   const cardNum = extractCardNumber(decodedText);
 
-  if (cardNum && cardNum >= 1 && cardNum <= 180) {
+  if (cardNum && cardNum >= 1 && cardNum <= SONGS.length) {
     log('Starte Karte ' + cardNum, 'info');
     try { navigator.vibrate?.(50); } catch {}
     if (scanner && isScanning) {
@@ -1812,7 +1843,7 @@ async function playSong(cardNum) {
 // ══════════════════════════════════════════════
 function playManual() {
   const num = parseInt(document.getElementById('manualInput').value);
-  if (num >= 1 && num <= 180) { log('Manuell: Karte ' + num, 'info'); playSong(num); }
+  if (num >= 1 && num <= SONGS.length) { log('Manuell: Karte ' + num, 'info'); playSong(num); }
 }
 
 // ══════════════════════════════════════════════
@@ -1835,7 +1866,7 @@ async function init() {
   const cardParam = params.get('card');
   if (cardParam) {
     const cardNum = parseInt(cardParam);
-    if (cardNum >= 1 && cardNum <= 180) {
+    if (cardNum >= 1 && cardNum <= SONGS.length) {
       window.history.replaceState({}, '', window.location.pathname);
       // Save pending card for after login
       try { sessionStorage.setItem('sauersong_pending_card', cardNum.toString()); } catch(e) {}
