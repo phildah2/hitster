@@ -1224,6 +1224,13 @@ async function getDevices(retries = 3) {
   return [];
 }
 
+async function setRepeatTrack(deviceId) {
+  // Endlosschleife verhindert, dass Spotify nach Song-Ende in den Leerlauf geht (iOS meldet das Gerät sonst ab)
+  const q = '/me/player/repeat?state=track' + (deviceId ? '&device_id=' + encodeURIComponent(deviceId) : '');
+  const r = await spotifyApi(q, 'PUT');
+  log(r === null ? 'Repeat (Track) fehlgeschlagen' : 'Repeat (Track) aktiv', r === null ? 'warn' : 'info', r === null ? { lastSpotifyError } : undefined);
+}
+
 async function startPlayback(spotifyTrackId) {
   clearPlayError();
   await tryRestoreVolumeIfNeeded();
@@ -1298,6 +1305,7 @@ async function startPlayback(spotifyTrackId) {
     const result = await spotifyApi('/me/player/play?device_id=' + encodeURIComponent(chosen.id), 'PUT', trackBody);
     if (result !== null) {
       log('Play-Befehl gesendet', 'info', { device: chosen.name });
+      setRepeatTrack(chosen.id);
       const ok = await verifyPlayback(chosen, spotifyTrackId);
       return ok;
     }
@@ -1322,6 +1330,7 @@ async function startPlayback(spotifyTrackId) {
   const r2 = await spotifyApi('/me/player/play', 'PUT', trackBody);
   if (r2 !== null) {
     log('Play-Befehl gesendet (auto device)', 'info');
+    setRepeatTrack(null);
     const ok = await verifyPlayback(null, spotifyTrackId);
     return ok;
   }
@@ -1443,6 +1452,7 @@ async function stopPlayback() {
     const ok = await spotifyApi('/me/player/play?device_id=' + encodeURIComponent(deviceId), 'PUT', { uris: ['spotify:track:' + KEEP_ALIVE_TRACK_ID], position_ms: 0 });
     if (ok !== null) {
       keepAliveArmed = true;
+      setRepeatTrack(deviceId);
       log('Keep-Alive aktiv (stumm)', 'info', { deviceId });
     } else {
       log('Keep-Alive fehlgeschlagen', 'warn', { lastSpotifyError });
