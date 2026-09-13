@@ -169,7 +169,7 @@
 
 <div class="header">
   <h1>SAUERSONG<span>+</span></h1>
-  <div class="subtitle">Erweiterungsset &middot; 210 Karten</div>
+  <div class="subtitle">Erweiterungsset &middot; 246 Karten</div>
   <div class="build-info" id="buildInfo">Version: …</div>
 </div>
 
@@ -213,7 +213,7 @@
         <div class="more-body">
           <div class="or-divider" style="margin-top:2px">Manuell</div>
           <div class="manual-input-row">
-            <input type="number" id="manualInput" min="1" max="210" placeholder="Nr." inputmode="numeric">
+            <input type="number" id="manualInput" min="1" max="246" placeholder="Nr." inputmode="numeric">
             <button class="btn btn-secondary btn-small" onclick="playManual()">&#9654; Play</button>
           </div>
 
@@ -258,7 +258,7 @@
   <div id="screen-playing" class="screen">
     <div class="playing-card">
       <div class="playing-cardline">
-        Karte <span id="playingNumber">?</span> <span class="playing-total">von 210</span>
+        Karte <span id="playingNumber">?</span> <span class="playing-total">von 246</span>
       </div>
       <div class="playing-subtle">Scan l&auml;uft weiter in der App (Spotify bleibt im Hintergrund)</div>
     </div>
@@ -310,7 +310,7 @@
 
   <!-- SONG LIST -->
   <div id="screen-songs" class="screen">
-    <h2 style="font-size:18px">Alle 210 Songs</h2>
+    <h2 style="font-size:18px">Alle 246 Songs</h2>
     <div class="song-grid" id="songGrid"></div>
     <button class="btn btn-secondary btn-small" onclick="showHome()" style="margin-top:8px">&#8592; Zur&uuml;ck</button>
   </div>
@@ -564,6 +564,43 @@ const SONGS = [
   { id:208, year:2026, title:"Talk To You", artist:"ANOTR ft. 54 Ultra", spotify:"0kl6Ozan3fuUdCl6TlB15v" },
   { id:209, year:2026, title:"New Religion", artist:"Bebe Rexha & Faithless", spotify:"2Lb9ww5vZAnveWnrFQfAKR" },
   { id:210, year:2008, title:"Viva la Vida", artist:"Coldplay", spotify:"1mea3bSkSGXuIRvnydlB5b" },
+  // ── Set 8 – Radio Gong 2: Hits 2009-2024 + 2000er (211-246) ──
+  { id:211, year:2019, title:"Don't Start Now", artist:"Dua Lipa", spotify:"6WrI0LAC5M1Rw2MnX2ZvEg" },
+  { id:212, year:2018, title:"No Tears Left to Cry", artist:"Ariana Grande", spotify:"2qT1uLXPVPzGgFOx4jtEuo" },
+  { id:213, year:2018, title:"Shallow", artist:"Lady Gaga & Bradley Cooper", spotify:"5884Fdng3toNffOJYmJMrs" },
+  { id:214, year:2016, title:"Can't Stop the Feeling!", artist:"Justin Timberlake", spotify:"6JV2JOEocMgcZxYSZelKcc" },
+  { id:215, year:2010, title:"Dynamite", artist:"Taio Cruz", spotify:"0kST1BXkSUTaNauJrXimM6" },
+  { id:216, year:2022, title:"Bam Bam", artist:"Camila Cabello ft. Ed Sheeran", spotify:"0QBzMgT7NIeoCYy3sJCof1" },
+  { id:217, year:2004, title:"Let's Get It Started", artist:"The Black Eyed Peas", spotify:"4hfIVhq0F0zFUcrbecsYmo" },
+  { id:218, year:2021, title:"Bad Habits", artist:"Ed Sheeran", spotify:"3rmo8F54jFF8OgYsqTxm5d" },
+  { id:219, year:2014, title:"Firestone", artist:"Kygo ft. Conrad Sewell", spotify:"1I8tHoNBFTuoJAlh4hfVVE" },
+  { id:220, year:2013, title:"Pompeii", artist:"Bastille", spotify:"3gbBpTdY8lnQwqxNCcf795" },
+  { id:221, year:2015, title:"See You Again", artist:"Wiz Khalifa ft. Charlie Puth", spotify:"2JzZzZUQj3Qff7wapcbKjc" },
+  { id:222, year:2015, title:"Lean On", artist:"Major Lazer & DJ Snake ft. MØ", spotify:"4vS8VaBwJJV5Ry7UFIQuoo" },
+  { id:223, year:2013, title:"Wake Me Up", artist:"Avicii", spotify:"0nrRP2bk19rLc0orkWPQk2" },
+  { id:224, year:2011, title:"Set Fire to the Rain", artist:"Adele", spotify:"3di5hcvxxciiqwMH1jarhY" },
+  { id:225, year:2008, title:"Hot N Cold", artist:"Katy Perry", spotify:"1y4eb6hmAvsqlDOl3fx9kk" },
+  { id:226, year:2006, title:"Say It Right", artist:"Nelly Furtado", spotify:"2aI21FnmY7TJVKeMaoQZ0t" },
+  { id:227, year:2020, title:"Kings & Queens", artist:"Ava Max", spotify:"7a53HqqArd4b9NF4XAmlbI" },
+  { id:228, year:2017, title:"Something Just Like This", artist:"The Chainsmokers & Coldplay", spotify:"6RUKPb4LETWmmr3iAEQktW" },
+  { id:229, year:2010, title:"Only Girl (In The World)", artist:"Rihanna", spotify:"3YJlTDtUXu1sGh8lunblkG" },
+  { id:230, year:2012, title:"Read All About It, Pt. III", artist:"Emeli Sandé", spotify:"4n41lg3dl0abbHovuv5bAU" },
+  { id:231, year:2011, title:"I Follow Rivers (The Magician Remix)", artist:"Lykke Li", spotify:"4Jv7lweGIUOFQ7Oq2AtAh9" },
+  { id:232, year:2012, title:"Can't Hold Us", artist:"Macklemore & Ryan Lewis ft. Ray Dalton", spotify:"3bidbhpOYeV4knp8AIu8Xn" },
+  { id:233, year:2024, title:"Whatever", artist:"Kygo & Ava Max", spotify:"0LMwmV37RCmBO2so0szAFs" },
+  { id:234, year:2016, title:"Human", artist:"Rag'n'Bone Man", spotify:"3erAiWBiKsbVG39cqCrsI0" },
+  { id:235, year:2024, title:"Taste", artist:"Sabrina Carpenter", spotify:"5G2f63n7IPVPPjfNIGih7Q" },
+  { id:236, year:2023, title:"Holding On", artist:"Leony", spotify:"6YexWyp9s0V0w1uGhtITsd" },
+  { id:237, year:2014, title:"Cheerleader (Felix Jaehn Remix)", artist:"OMI", spotify:"3CEPyMqPXcQ6zkyMrXpKR7" },
+  { id:238, year:2009, title:"I Gotta Feeling", artist:"The Black Eyed Peas", spotify:"2H1047e0oMSj10dgp7p2VG" },
+  { id:239, year:2009, title:"Hey, Soul Sister", artist:"Train", spotify:"2YfjoNY5lyY3gmtdcG89R8" },
+  { id:240, year:2001, title:"Daylight In Your Eyes", artist:"No Angels", spotify:"27Y4mf0BlVxW3QTJfOBwao" },
+  { id:241, year:2020, title:"Heat Waves", artist:"Glass Animals", spotify:"02MWAaffLxlfxAUY7c5dvx" },
+  { id:242, year:2022, title:"As It Was", artist:"Harry Styles", spotify:"4Dvkj6JhhA12EX05fT7y2e" },
+  { id:243, year:2019, title:"Watermelon Sugar", artist:"Harry Styles", spotify:"6UelLqGlWMcVH1E5c4H7lY" },
+  { id:244, year:2017, title:"Perfect", artist:"Ed Sheeran", spotify:"0tgVpDi06FyKpA1z0VMD4v" },
+  { id:245, year:2021, title:"Cold Heart (PNAU Remix)", artist:"Elton John & Dua Lipa", spotify:"6zSpb8dQRaw0M1dK8PBwQz" },
+  { id:246, year:2023, title:"Memory Lane", artist:"Zara Larsson", spotify:"3yMQqcTCfTJUpwdZajJH1o" },
 ];
 
 // ══════════════════════════════════════════════
