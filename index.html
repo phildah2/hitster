@@ -1807,30 +1807,72 @@ async function startScanner() {
     return;
   }
 
+  let cams = [];
   try {
-    const cams = await Html5Qrcode.getCameras();
-    log('Kameras gefunden: ' + (cams?.length || 0), 'info', cams?.map(c => ({ id: c.id, label: c.label })) || []);
+    cams = await Html5Qrcode.getCameras() || [];
+    log('Kameras gefunden: ' + cams.length, 'info', cams.map(c => ({ id: c.id, label: c.label })));
   } catch (e) {
     log('Kamera-Liste nicht verfügbar: ' + String(e?.message || e), 'warn');
   }
 
-  scanner = new Html5Qrcode("qr-reader");
+  // iPhone Pro: die virtuelle Triple-/Dual-Weitwinkel-Kamera schaltet bei kurzer Distanz auf Makro um.
+  // Die Standard-Rückkamera (facingMode) fokussiert erst ab ca. 20 cm – Karten nah dran bleiben unscharf.
+  let cameraId = null;
+  {
+    const pick = (re) => cams.find(c => re.test(c.label || ''));
+    const cam = pick(/triple/i) || pick(/dual[- ]?weitwinkel|dual wide/i) || null;
+    cameraId = cam ? cam.id : null;
+    log('Kamera-Wahl', 'info', { label: cam ? cam.label : 'facingMode environment' });
+  }
+
+  const formats = window.Html5QrcodeSupportedFormats ? [Html5QrcodeSupportedFormats.QR_CODE] : undefined;
+  const newScanner = () => new Html5Qrcode("qr-reader", {
+    formatsToSupport: formats,
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+    verbose: false,
+  });
+  scanner = newScanner();
   isScanning = true;
 
-  scanner.start(
-    { facingMode: "environment" },
-    { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 },
-    (decodedText) => {
-      const now = Date.now();
-      if (decodedText === lastScanText && (now - lastScanAt) < 1200) return;
-      lastScanText = decodedText;
-      lastScanAt = now;
-      log('QR erkannt', 'info', { text: String(decodedText).slice(0, 120) });
-      onScanSuccess(decodedText);
+  const onDecoded = (decodedText) => {
+    const now = Date.now();
+    if (decodedText === lastScanText && (now - lastScanAt) < 1200) return;
+    lastScanText = decodedText;
+    lastScanAt = now;
+    log('QR erkannt', 'info', { text: String(decodedText).slice(0, 120) });
+    onScanSuccess(decodedText);
+  };
+  const scanConfig = (withDevice) => ({
+    fps: 15,
+    // großer Scanbereich: 85 % des Kamerabilds statt fester 250 px
+    qrbox: (w, h) => { const s = Math.max(150, Math.floor(Math.min(w, h) * 0.85)); return { width: s, height: s }; },
+    aspectRatio: 1.0,
+    disableFlip: true,
+    videoConstraints: {
+      ...(withDevice && cameraId ? { deviceId: { exact: cameraId } } : { facingMode: 'environment' }),
+      width: { ideal: 1280 },
+      height: { ideal: 1280 },
+      advanced: [{ focusMode: 'continuous' }],
     },
-    () => {}
-  ).then(() => {
+  });
+  const logVideo = () => {
+    try {
+      const v = document.querySelector('#qr-reader video');
+      const t = v && v.srcObject && v.srcObject.getVideoTracks()[0];
+      if (t) log('Video', 'info', { label: t.label, settings: t.getSettings() });
+    } catch (e) {}
+  };
+
+  scanner.start({ facingMode: 'environment' }, scanConfig(true), onDecoded, () => {})
+  .catch(err => {
+    if (!cameraId) throw err;
+    log('Kamera-Wahl fehlgeschlagen, nutze Standard-Rückkamera: ' + err, 'warn');
+    try { scanner.clear(); } catch (e) {}
+    scanner = newScanner();
+    return scanner.start({ facingMode: 'environment' }, scanConfig(false), onDecoded, () => {});
+  }).then(() => {
     log('Kamera aktiv. Scanne...', 'info');
+    logVideo();
   }).catch(err => {
     log('Kamera-Fehler: ' + err, 'err');
     alert("Kamera konnte nicht gestartet werden.");
