@@ -258,7 +258,7 @@
   <div id="screen-playing" class="screen">
     <div class="playing-card">
       <div class="playing-cardline">
-        Karte <span id="playingNumber">?</span> <span class="playing-total">von 246</span>
+        <span id="playingCardLabel">Karte</span> <span id="playingNumber">?</span> <span id="playingTotal" class="playing-total">von 246</span>
       </div>
       <div class="playing-subtle">Scan l&auml;uft weiter in der App (Spotify bleibt im Hintergrund)</div>
     </div>
@@ -870,6 +870,7 @@ async function handleSpotifyCallback(code) {
       try {
         sessionStorage.setItem('sauersong_token', data.access_token);
         if (data.refresh_token) sessionStorage.setItem('sauersong_refresh', data.refresh_token);
+        persistLogin(data.refresh_token, clientId);
       } catch(e) {}
 
       // Clean URL
@@ -877,7 +878,11 @@ async function handleSpotifyCallback(code) {
 
       // Check for pending card play
       const pendingCard = sessionStorage.getItem('sauersong_pending_card');
-      if (pendingCard) {
+      const pendingNfc = sessionStorage.getItem('sauersong_pending_nfc');
+      if (pendingNfc) {
+        sessionStorage.removeItem('sauersong_pending_nfc');
+        playNfc(parseInt(pendingNfc));
+      } else if (pendingCard) {
         sessionStorage.removeItem('sauersong_pending_card');
         showScreen('screen-home');
         log('Spiele ausstehende Karte ' + pendingCard, 'info');
@@ -908,8 +913,8 @@ async function handleSpotifyCallback(code) {
 async function refreshToken() {
   let refreshTok, clientId;
   try {
-    refreshTok = sessionStorage.getItem('sauersong_refresh');
-    clientId = sessionStorage.getItem('sauersong_client_id');
+    refreshTok = sessionStorage.getItem('sauersong_refresh') || localStorage.getItem(PERSIST_REFRESH_KEY);
+    clientId = sessionStorage.getItem('sauersong_client_id') || localStorage.getItem(PERSIST_CLIENT_KEY);
   } catch(e) { return false; }
 
   if (!refreshTok || !clientId) return false;
@@ -930,7 +935,10 @@ async function refreshToken() {
       try {
         sessionStorage.setItem('sauersong_token', data.access_token);
         if (data.refresh_token) sessionStorage.setItem('sauersong_refresh', data.refresh_token);
+        sessionStorage.setItem('sauersong_client_id', clientId);
+        persistLogin(data.refresh_token || refreshTok, clientId);
       } catch(e) {}
+      spotifyClientId = clientId;
       log('Token erneuert', 'info');
       return true;
     }
@@ -940,12 +948,24 @@ async function refreshToken() {
 
 // Client ID ist hardcoded, kein Eingabefeld nötig
 
+// Login dauerhaft merken: ein NFC-Tap öffnet einen neuen Tab, dort ist sessionStorage leer
+const PERSIST_REFRESH_KEY = 'sauersong_refresh_persist';
+const PERSIST_CLIENT_KEY = 'sauersong_client_id_persist';
+function persistLogin(refreshTok, clientId) {
+  try {
+    if (refreshTok) localStorage.setItem(PERSIST_REFRESH_KEY, refreshTok);
+    if (clientId) localStorage.setItem(PERSIST_CLIENT_KEY, clientId);
+  } catch(e) {}
+}
+
 function spotifyLogout() {
   spotifyToken = null;
   try {
     sessionStorage.removeItem('sauersong_token');
     sessionStorage.removeItem('sauersong_refresh');
     sessionStorage.removeItem('sauersong_client_id');
+    localStorage.removeItem(PERSIST_REFRESH_KEY);
+    localStorage.removeItem(PERSIST_CLIENT_KEY);
     localStorage.removeItem(DEVICE_KEY);
   } catch(e) {}
   showScreen('screen-setup');
@@ -1231,7 +1251,28 @@ async function setRepeatTrack(deviceId) {
   log(r === null ? 'Repeat (Track) fehlgeschlagen' : 'Repeat (Track) aktiv', r === null ? 'warn' : 'info', r === null ? { lastSpotifyError } : undefined);
 }
 
-async function startPlayback(spotifyTrackId) {
+async function setRepeatOff(deviceId) {
+  // Alben sollen durchlaufen; SauerSong setzt sonst repeat=track
+  const q = '/me/player/repeat?state=off' + (deviceId ? '&device_id=' + encodeURIComponent(deviceId) : '');
+  await spotifyApi(q, 'PUT');
+}
+
+function openSpotifyContext(contextUri) {
+  // spotify:album:ID -> App öffnen, sonst Web-Fallback
+  const parts = String(contextUri || '').split(':');
+  if (parts.length < 3) return;
+  let didHide = false;
+  const onVis = () => { if (document.visibilityState === 'hidden') didHide = true; };
+  document.addEventListener('visibilitychange', onVis, { once: true });
+  try { window.location.href = contextUri; } catch(e) {}
+  setTimeout(() => {
+    try { document.removeEventListener('visibilitychange', onVis); } catch {}
+    if (didHide) return;
+    try { window.open('https://open.spotify.com/' + parts[1] + '/' + parts[2], '_blank'); } catch(e) {}
+  }, 1500);
+}
+
+async function startPlayback(spotifyTrackId, contextUri = null) {
   clearPlayError();
   await tryRestoreVolumeIfNeeded();
 
@@ -1240,13 +1281,17 @@ async function startPlayback(spotifyTrackId) {
     currentTrackSpotifyId = spotifyTrackId;
     const el = document.getElementById('playingDeviceInfo');
     if (el) el.textContent = 'Spotify Free: öffne den Song in Spotify und drücke Play.';
+    if (contextUri) { openSpotifyContext(contextUri); return false; }
     const t = document.getElementById('openTrackBtn');
     if (t) t.style.display = '';
     openSpotifyTrack(spotifyTrackId);
     return false;
   }
 
-  const trackBody = { uris: ['spotify:track:' + spotifyTrackId], position_ms: 0 };
+  const trackBody = contextUri
+    ? { context_uri: contextUri, offset: { position: 0 }, position_ms: 0 }
+    : { uris: ['spotify:track:' + spotifyTrackId], position_ms: 0 };
+  const applyRepeat = (id) => contextUri ? setRepeatOff(id) : setRepeatTrack(id);
 
   const devices = await getDevices(2);
   const preferred = preferredDeviceId ? devices.find(d => d.id === preferredDeviceId) : null;
@@ -1305,8 +1350,8 @@ async function startPlayback(spotifyTrackId) {
     const result = await spotifyApi('/me/player/play?device_id=' + encodeURIComponent(chosen.id), 'PUT', trackBody);
     if (result !== null) {
       log('Play-Befehl gesendet', 'info', { device: chosen.name });
-      setRepeatTrack(chosen.id);
-      const ok = await verifyPlayback(chosen, spotifyTrackId);
+      applyRepeat(chosen.id);
+      const ok = await verifyPlayback(chosen, contextUri ? null : spotifyTrackId);
       return ok;
     }
     const cls = classifySpotifyPlayerError(lastSpotifyError);
@@ -1330,8 +1375,8 @@ async function startPlayback(spotifyTrackId) {
   const r2 = await spotifyApi('/me/player/play', 'PUT', trackBody);
   if (r2 !== null) {
     log('Play-Befehl gesendet (auto device)', 'info');
-    setRepeatTrack(null);
-    const ok = await verifyPlayback(null, spotifyTrackId);
+    applyRepeat(null);
+    const ok = await verifyPlayback(null, contextUri ? null : spotifyTrackId);
     return ok;
   }
 
@@ -1915,6 +1960,8 @@ async function playSong(cardNum) {
 
   log('Karte ' + cardNum + ' – starte Spotify Wiedergabe...', 'info');
   document.getElementById('playingNumber').textContent = cardNum;
+  document.getElementById('playingCardLabel').textContent = 'Karte';
+  document.getElementById('playingTotal').textContent = 'von ' + SONGS.length;
   document.getElementById('playError').style.display = 'none';
   currentTrackSpotifyId = song.spotify;
   showScreen('screen-playing');
@@ -1924,6 +1971,35 @@ async function playSong(cardNum) {
     log('Karte ' + cardNum + ' spielt!', 'info');
   } else {
     log('Wiedergabe konnte nicht gestartet werden.', 'err');
+  }
+}
+
+// ══════════════════════════════════════════════
+// NFC-CHIPS (Link https://phildah2.github.io/hitster/?nfc=<nr>)
+// ══════════════════════════════════════════════
+// Zuordnung Chip-Nummer -> Album/Playlist (Spotify-URI)
+const NFC_TAGS = {
+  // 1: { uri: 'spotify:album:...', name: 'Album – Künstler' },
+};
+
+async function playNfc(nr) {
+  const tag = NFC_TAGS[nr];
+  document.getElementById('playingNumber').textContent = tag ? tag.name : nr;
+  document.getElementById('playingCardLabel').textContent = tag ? '' : 'Chip';
+  document.getElementById('playingTotal').textContent = '';
+  document.getElementById('playError').style.display = 'none';
+  currentTrackSpotifyId = null;
+  showScreen('screen-playing');
+  if (!tag) {
+    log('NFC-Chip ' + nr + ' ist keinem Album zugeordnet', 'warn');
+    showPlayError('Chip ' + nr + ' funktioniert, ist aber noch keinem Album zugeordnet.');
+    return;
+  }
+  log('NFC-Chip ' + nr + ' – starte ' + tag.name, 'info', tag);
+  const ok = await startPlayback(null, tag.uri);
+  if (!ok && document.getElementById('playError').style.display !== 'none') {
+    // Spotify inaktiv o. ä.: Album direkt in der App öffnen, dort einmal Play
+    openSpotifyContext(tag.uri);
   }
 }
 
@@ -1962,6 +2038,21 @@ async function init() {
     }
   }
 
+  // NFC-Chip
+  const nfcParam = parseInt(params.get('nfc'));
+  if (nfcParam >= 1) {
+    window.history.replaceState({}, '', window.location.pathname);
+    try { sessionStorage.setItem('sauersong_pending_nfc', String(nfcParam)); } catch(e) {}
+  }
+
+  // Neuer Tab (z. B. NFC-Tap): Login aus localStorage per Refresh-Token wiederherstellen
+  try {
+    if (!sessionStorage.getItem('sauersong_token') && localStorage.getItem(PERSIST_REFRESH_KEY)) {
+      log('Stelle Login aus gespeichertem Refresh-Token wieder her...', 'info');
+      if (!(await refreshToken())) log('Gespeicherter Login abgelaufen', 'warn');
+    }
+  } catch(e) {}
+
   // Try restore session
   try {
     const savedToken = sessionStorage.getItem('sauersong_token');
@@ -1973,6 +2064,13 @@ async function init() {
 
       // Load profile + status in background
       fetchSpotifyProfile().finally(() => refreshDevices(1));
+
+      const pendingNfc = sessionStorage.getItem('sauersong_pending_nfc');
+      if (pendingNfc) {
+        sessionStorage.removeItem('sauersong_pending_nfc');
+        playNfc(parseInt(pendingNfc));
+        return;
+      }
 
       // Check if there's a pending card
       const pendingCard = sessionStorage.getItem('sauersong_pending_card');
