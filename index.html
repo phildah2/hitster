@@ -2,340 +2,350 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SauerSong+">
-<meta name="theme-color" content="#1a1a2e">
+<meta name="theme-color" content="#DCE8E8">
 <title>SauerSong+ Player</title>
+<link rel="preload" href="fonts/bowlby-one-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  @font-face { font-family: "Bowlby One SC"; src: url(fonts/bowlby-one-sc.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "Manrope"; src: url(fonts/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+  @property --hole { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+
   :root {
-    --bg: #1a1a2e; --bg2: #16213e; --accent: #e94560; --accent2: #ff6b6b;
-    --text: #fff; --text-dim: #8888aa; --card-bg: #0f3460; --success: #4ade80;
+    --ground: #DCE8E8; --surface: #EFF4F1; --ink: #193D43; --muted: #3D5F63;
+    --action: #B8432C; --on-action: #fff; --line: rgba(25,61,67,.2); --ok: #1E6B45;
+    --disc: #193D43; --groove: rgba(220,232,232,.2);
+    --display: "Bowlby One SC", Impact, sans-serif;
+    --move: cubic-bezier(.22,1,.36,1);
+    --d: min(76vw, 40svh, 340px);
   }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { background: var(--ground); -webkit-text-size-adjust: 100%; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: var(--bg); color: var(--text);
-    min-height: 100vh; display: flex; flex-direction: column;
+    font: 500 16px/1.45 "Manrope", system-ui, sans-serif; color: var(--ink);
+    min-height: 100svh; position: relative; overflow-x: hidden; transition: color .35s ease-in-out;
   }
-  .header { text-align: center; padding: 16px 16px 8px; flex-shrink: 0; }
-  .header h1 { font-size: 28px; font-weight: 800; letter-spacing: 2px; }
-  .header h1 span { color: var(--accent); }
-  .header .subtitle { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
-  .header .build-info { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  h1, h2 { font-family: var(--display); font-weight: 400; line-height: 1.05; text-wrap: balance; }
+  h2 { font-size: 30px; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-  .content {
-    flex: 1; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; padding: 16px; gap: 16px;
+  /* Bildschirme */
+  .screen {
+    display: none; flex-direction: column; min-height: 100svh; width: 100%; max-width: 520px; margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));
   }
-  .screen { display: none; width: 100%; max-width: 400px; text-align: center; }
-  .screen.active { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-
-  .home-icon {
-    width: 100px; height: 100px;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border-radius: 26px; display: flex; align-items: center; justify-content: center;
-    font-size: 48px; box-shadow: 0 10px 40px rgba(233,69,96,0.3);
-  }
-  .home-text { font-size: 15px; color: var(--text-dim); line-height: 1.5; padding: 0 16px; }
-  .more-panel { width: 100%; max-width: 380px; }
-  details.more {
-    width: 100%;
-    background: rgba(0,0,0,0.15);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 14px;
-    overflow: hidden;
-  }
-  details.more summary {
-    list-style: none;
-    cursor: pointer;
-    padding: 12px 14px;
-    font-weight: 700;
-    color: rgba(255,255,255,0.85);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    user-select: none;
-  }
-  details.more summary::-webkit-details-marker { display: none; }
-  details.more .more-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
-  .subtle-link-btn { background:none; color: var(--text-dim); }
+  .screen.active { display: flex; }
+  .bar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+  .wordmark { font: 400 21px/1 var(--display); }
+  .wordmark span { color: var(--action); }
+  .icon-btn { width: 48px; height: 48px; margin-right: -12px; border: 0; background: none; display: grid; place-items: center; }
+  .mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; text-align: center; padding: 14px 0; }
+  .mid p { max-width: 32ch; color: var(--muted); }
+  .slot { width: var(--d); height: var(--d); flex: none; position: relative; }
+  .foot { display: flex; flex-direction: column; gap: 10px; }
 
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-    padding: 14px 28px; border: none; border-radius: 14px;
-    font-size: 17px; font-weight: 700; cursor: pointer; width: 100%; max-width: 300px;
+    display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px;
+    padding: 12px 18px; border: 2px solid var(--ink); border-radius: 14px; background: transparent;
+    font-weight: 750; font-size: 17px; line-height: 1.2; transition: transform .11s ease-out;
   }
-  .btn:active { transform: scale(0.96); }
-  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
-  .btn-secondary { background: var(--card-bg); color: var(--text); border: 2px solid rgba(255,255,255,0.1); }
-  .btn-spotify { background: #1DB954; color: white; }
-  .btn-danger { background: rgba(233,69,96,0.18); color: white; border: 2px solid rgba(233,69,96,0.55); }
-  .btn-small { padding: 10px 20px; font-size: 14px; border-radius: 10px; }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .5; }
+  .btn-primary { background: var(--action); border-color: var(--action); color: var(--on-action); }
+  .btn-spotify { background: #1ED760; border-color: #1ED760; color: #0B1F12; }
+  .btn-small { min-height: 48px; font-size: 15px; padding: 8px 14px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  .error-msg { font-weight: 650; }
 
-  #qr-reader { width: 100%; max-width: 320px; border-radius: 16px; overflow: hidden; background: #000; }
-  #qr-reader video { border-radius: 16px; }
-  #qr-reader__scan_region { border: none !important; }
-  #qr-reader__dashboard { display: none !important; }
-  #qr-reader img[alt="Info icon"] { display: none !important; }
-  #qr-reader__header_message { display: none !important; }
-
-  .manual-input-row { display: flex; gap: 10px; align-items: center; justify-content: center; }
-  .manual-input-row input {
-    width: 80px; padding: 12px; border: 2px solid rgba(255,255,255,0.15);
-    border-radius: 12px; background: var(--bg2); color: var(--text);
-    font-size: 24px; font-weight: 700; text-align: center; outline: none;
+  /* Die Platte: ein einziges Objekt, das von Bildschirm zu Bildschirm wandert */
+  #disc {
+    position: absolute; left: 0; top: 0; width: 320px; height: 320px; border: 0; border-radius: 50%; background: none;
+    transform-origin: 0 0; transition: transform .52s var(--move); z-index: 2; outline-offset: 6px;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
-  .manual-input-row input:focus { border-color: var(--accent); }
-  .or-divider { color: var(--text-dim); font-size: 13px; text-transform: uppercase; letter-spacing: 2px; }
-
-  .playing-card {
-    background: var(--card-bg); border-radius: 20px; padding: 18px 18px;
-    width: 100%; max-width: 300px;
+  #disc.still { transition: none; }
+  #disc > * { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+  .vinyl {
+    --hole: 0%; background: var(--disc); transition: --hole .45s var(--move), background-color .35s ease-in-out;
+    -webkit-mask: radial-gradient(circle closest-side, transparent var(--hole), #000 calc(var(--hole) + .6%));
+    mask: radial-gradient(circle closest-side, transparent var(--hole), #000 calc(var(--hole) + .6%));
   }
-  .playing-cardline { font-size: 20px; font-weight: 900; letter-spacing: 0.3px; }
-  .playing-cardline #playingNumber { color: var(--accent); }
-  .playing-total { color: var(--text-dim); font-weight: 800; }
-  .playing-subtle { margin-top: 8px; font-size: 12px; color: rgba(255,255,255,0.55); line-height: 1.35; }
-  .playing-status { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; color: var(--success); font-weight: 600; }
-  .pulse-dot { width: 12px; height: 12px; background: var(--success); border-radius: 50%; animation: pulse 1.5s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+  .vinyl svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .grooves circle { fill: none; stroke: var(--groove); stroke-width: 1.5; }
+  .grooves .mark { stroke: var(--ground); opacity: .55; stroke-width: 2.5; stroke-linecap: round; }
+  .sheen { position: absolute; inset: 0; background: conic-gradient(from 25deg, transparent 0 8%, rgba(255,255,255,.13) 13%, transparent 18% 58%, rgba(255,255,255,.1) 63%, transparent 68%); }
+  .label { transition: opacity .2s; }
+  .label::before { content: ""; position: absolute; inset: 25%; border-radius: 50%; background: var(--action); }
+  .face { position: absolute; inset: 25%; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--on-action); }
+  .face svg.i { width: 54px; height: 54px; stroke-width: 1.7; }
+  .face b { font: 400 21px/1 var(--display); }
+  .spindle { width: 20px; height: 20px; border-radius: 50%; background: var(--ground); }
+  #playingNumber { font: 400 58px/1 var(--display); }
+  #playingNumber.name { font-size: 20px; padding: 0 10px; }
+  #holdRing { transform: rotate(-90deg); overflow: visible; inset: -14px !important; width: 348px; height: 348px; border-radius: 0 !important; }
+  #holdRing circle { fill: none; stroke: var(--action); stroke-width: 9; stroke-dasharray: 100; stroke-dashoffset: calc(100 - 100 * var(--hold, 0)); opacity: calc(var(--hold, 0) * 20); }
 
-  .debug-log {
-    background: #000; border: 1px solid #333; border-radius: 10px;
-    padding: 10px; width: 100%; max-width: 380px;
-    font-family: monospace; font-size: 11px; color: #0f0;
-    max-height: 120px; overflow-y: auto; text-align: left; word-break: break-all;
-  }
-  .debug-log .err { color: #f55; }
-  .debug-log .warn { color: #fa0; }
-  .debug-log .info { color: #0af; }
+  body[data-screen=screen-setup] .face-plain, body[data-screen=screen-home] .face-scan,
+  body[data-screen=screen-playing] .face-num, body[data-screen=screen-songs] .face-back,
+  body[data-screen=screen-devices] .face-back { display: flex; }
+  body[data-screen=screen-songs] .face-back svg, body[data-screen=screen-devices] .face-back svg { width: 100px; height: 100px; stroke-width: 2.4; }
+  body[data-screen=screen-setup] #disc, body[data-screen=screen-scan] #disc { pointer-events: none; }
+  body[data-screen=screen-scan] .vinyl { --hole: 88%; }
+  body[data-screen=screen-scan] .label { opacity: 0; }
+  body[data-screen=screen-playing] #disc { touch-action: none; }
+  body[data-screen=screen-home] #disc:active .label { transform: scale(.96); }
 
-  .spotify-badge {
-    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-    background: rgba(29,185,84,0.15); border-radius: 20px; font-size: 12px; color: #1DB954;
-  }
-  .spotify-badge.inactive { background: rgba(233,69,96,0.12); color: rgba(255,255,255,0.85); }
+  /* Kamera im Loch der Platte */
+  #screen-scan .slot { --d: min(88vw, 56svh, 420px); }
+  .scan-window { position: absolute; inset: 5.5%; border-radius: 50%; overflow: hidden; background: #0C2327; display: grid; place-items: center; }
+  #qr-reader { width: 100%; border: 0 !important; }
+  #qr-shaded-region, #qr-reader__dashboard, #qr-reader__header_message, #qr-reader img { display: none !important; }
+  #scanHint { min-height: 3em; font-size: 18px; font-weight: 650; color: var(--ink); }
 
-  .status-card {
-    width: 100%; max-width: 360px;
-    background: rgba(0,0,0,0.18);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 16px;
-    padding: 12px 14px;
-    text-align: left;
-  }
-  .status-row { display:flex; align-items:center; justify-content:space-between; gap: 10px; }
-  .status-title { font-size: 12px; color: rgba(255,255,255,0.65); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
-  .status-value { font-size: 14px; font-weight: 700; }
-  .status-hint { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 6px; line-height: 1.35; }
-  .device-select {
-    width: 100%;
-    margin-top: 10px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    border: 2px solid rgba(255,255,255,0.12);
-    background: rgba(0,0,0,0.35);
-    color: var(--text);
-    font-weight: 700;
-    outline: none;
-  }
+  /* Song läuft */
+  #playTitle { min-height: 1.05em; }
+  .play-text { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 104px; }
+  #playError { color: var(--ink); }
+  #playingDeviceInfo { font-size: 14px; }
+  #holdBtn { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #holdBtn::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: .22; transform: scaleX(var(--hold, 0)); transform-origin: left; }
+  body[data-play=error] #disc .grooves circle { stroke-dasharray: 5 9; }
+  body[data-play=error] .label::before { background: var(--muted); }
 
-  .setup-box {
-    background: var(--bg2); border-radius: 16px; padding: 20px; width: 100%;
-    text-align: left; font-size: 14px; line-height: 1.6;
+  /* Auflösung */
+  #flood { position: fixed; inset: 0; z-index: -1; clip-path: circle(0 at var(--fx, 50%) var(--fy, 40%)); }
+  body.revealed #flood { clip-path: circle(150vmax at var(--fx, 50%) var(--fy, 40%)); transition: clip-path .7s cubic-bezier(.5,0,.2,1); }
+  body.revealed .label { opacity: 0; }
+  body.revealed .grooves .mark { opacity: 0; }
+  body.revealed #disc { pointer-events: none; }
+  .year {
+    position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; display: flex; pointer-events: none;
+    font: 400 min(31vw, 150px)/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums;
   }
-  .setup-box h3 { color: var(--accent); margin-bottom: 8px; font-size: 16px; }
-  .setup-box code { background: #000; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
-  .setup-box ol { padding-left: 20px; }
-  .setup-box li { margin-bottom: 6px; }
-  .setup-box input {
-    width: 100%; padding: 10px; margin-top: 8px; border: 2px solid rgba(255,255,255,0.15);
-    border-radius: 8px; background: #000; color: var(--text); font-family: monospace; font-size: 14px;
+  .year i { font-style: normal; animation: digit .52s cubic-bezier(.2,1.35,.4,1) both; }
+  .year i:nth-child(2) { animation-delay: .06s; } .year i:nth-child(3) { animation-delay: .12s; } .year i:nth-child(4) { animation-delay: .18s; }
+  @keyframes digit { from { opacity: 0; transform: translateY(45%) scale(.65); } }
+  #solution { display: flex; flex-direction: column; gap: 6px; animation: rise .32s cubic-bezier(.16,1,.3,1) .3s both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  #solution h2 { font-size: clamp(24px, 7.4vw, 36px); overflow-wrap: anywhere; }
+  #solution p { color: inherit; font-size: 19px; font-weight: 650; max-width: none; }
+
+  /* Listen */
+  .top { display: flex; align-items: center; gap: 16px; min-height: 84px; }
+  .top .slot { --d: 64px; }
+  .tools { position: sticky; top: 0; z-index: 3; background: var(--ground); padding: 10px 0; display: flex; flex-direction: column; gap: 10px; }
+  .field { width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 14px; background: var(--surface); font-weight: 650; }
+  .field::placeholder { color: var(--muted); opacity: 1; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -22px; padding: 3px 22px; scrollbar-width: none; }
+  .chips button { flex: none; min-width: 56px; min-height: 44px; border: 2px solid transparent; border-radius: 10px; font-weight: 750; background: var(--c, var(--surface)); color: var(--t, var(--ink)); }
+  .chips button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ground); }
+  .song-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
+  .song-item > div:nth-child(2) { flex: 1; min-width: 0; }
+  .song-num { width: 30px; color: var(--muted); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .song-title { font-weight: 750; line-height: 1.25; }
+  .song-artist { color: var(--muted); font-size: 14px; }
+  .song-year { font: 400 17px/1 var(--display); padding: 8px 9px; border-radius: 8px; background: var(--c); color: var(--t); }
+  .device-badge { font-size: 14px; font-weight: 750; color: var(--ok); }
+
+  /* Status und Einstellungen */
+  .status-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--surface); }
+  .status-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .status-value { font-weight: 750; }
+  .status-hint { font-size: 14px; color: var(--muted); }
+  .status-row .btn { width: auto; flex: none; }
+  section { padding: 20px 0; border-top: 2px solid var(--ink); display: flex; flex-direction: column; gap: 12px; }
+  section h3 { font-size: 19px; font-weight: 800; }
+  section p { font-size: 15px; color: var(--muted); }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font-weight: 700; }
+  .switch input { appearance: none; width: 56px; height: 34px; border-radius: 17px; border: 2px solid var(--ink); position: relative; flex: none; cursor: pointer; }
+  .switch input::after { content: ""; position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); transition: transform .18s ease-out; }
+  .switch input:checked { background: var(--ink); }
+  .switch input:checked::after { background: var(--ground); transform: translateX(22px); }
+  .spotify-badge { color: var(--ok); font-weight: 750; }
+  .spotify-badge.inactive { color: var(--muted); }
+  summary { min-height: 48px; display: flex; align-items: center; font-weight: 750; cursor: pointer; }
+  details[open] { padding-bottom: 6px; } details .btn { margin-top: 10px; }
+  .debug-log { background: #0C2327; color: #CFE3E0; border-radius: 10px; padding: 10px; margin-top: 12px; width: 100%; font: 11px/1.4 ui-monospace, Menlo, monospace; max-height: 120px; overflow-y: auto; text-align: left; word-break: break-all; }
+  .debug-log .err { color: #FFA08C; } .debug-log .warn { color: #FFD98A; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); translate: -50% 0; z-index: 9; width: max-content; max-width: calc(100vw - 44px); padding: 14px 18px; border-radius: 14px; background: #193D43; color: #fff; font-weight: 650; text-align: center; }
+
+  /* Querformat und sehr niedrige Bildschirme */
+  @media (max-height: 640px) { :root { --d: min(70vw, 34svh, 340px); } .mid { gap: 16px; padding: 6px 0; } h2 { font-size: 24px; } .btn { min-height: 50px; } .play-text { min-height: 84px; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
   }
-
-  .song-grid { display: grid; grid-template-columns: 1fr; gap: 6px; width: 100%; max-height: 55vh; overflow-y: auto; }
-  .song-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg2); border-radius: 8px; font-size: 13px; text-align: left; }
-  .song-item .song-num { font-weight: 800; color: var(--accent); min-width: 26px; }
-  .song-item .song-title { font-weight: 600; }
-  .song-item .song-artist { color: var(--text-dim); font-size: 11px; }
-  .song-item .song-year { font-weight: 700; color: var(--accent); font-size: 13px; }
-
-  .error-msg { color: var(--accent); font-size: 13px; padding: 8px; background: rgba(233,69,96,0.1); border-radius: 8px; }
 </style>
 </head>
-<body>
+<body data-screen="">
+<div id="flood"></div>
 
-<div class="header">
-  <h1>SAUERSONG<span>+</span></h1>
-  <div class="subtitle">Erweiterungsset &middot; 270 Karten</div>
-  <div class="build-info" id="buildInfo">Version: …</div>
-</div>
+<svg hidden><defs>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 8h3v3H8zM14 8h2M8 14v2M14 13v3h2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></symbol>
+</defs></svg>
 
-<div class="content">
+<button id="disc" class="still" type="button" onclick="discTap(event)">
+  <span class="vinyl">
+    <svg id="grooves" class="grooves" viewBox="0 0 320 320" aria-hidden="true">
+      <circle cx="160" cy="160" r="150"/><circle cx="160" cy="160" r="138"/><circle cx="160" cy="160" r="126"/><circle cx="160" cy="160" r="114"/><circle cx="160" cy="160" r="102"/><circle cx="160" cy="160" r="90"/>
+      <circle class="mark" cx="160" cy="160" r="144" pathLength="100" stroke-dasharray="9 91"/>
+      <circle class="mark" cx="160" cy="160" r="120" pathLength="100" stroke-dasharray="5 95" stroke-dashoffset="-38"/>
+      <circle class="mark" cx="160" cy="160" r="96" pathLength="100" stroke-dasharray="7 93" stroke-dashoffset="-71"/>
+    </svg>
+    <span class="sheen"></span>
+  </span>
+  <span class="label" aria-hidden="true">
+    <span class="face face-plain"><span class="spindle"></span></span>
+    <span class="face face-scan"><svg class="i"><use href="#i-scan"/></svg><b>Scannen</b></span>
+    <span class="face face-num"><span id="playingNumber">?</span></span>
+    <span class="face face-back"><svg class="i"><use href="#i-back"/></svg></span>
+  </span>
+  <svg id="holdRing" viewBox="0 0 348 348" aria-hidden="true"><circle cx="174" cy="174" r="168" pathLength="100"/></svg>
+</button>
 
-  <!-- SETUP: Spotify Login -->
-  <div id="screen-setup" class="screen">
-    <div class="home-icon" style="font-size:36px">&#127925;</div>
-    <div class="home-text">Verbinde dein Spotify Premium-Konto, damit die Musik automatisch abgespielt werden kann.</div>
-    <button class="btn btn-spotify" onclick="startSpotifyLogin(SPOTIFY_CLIENT_ID)">&#9654; Mit Spotify verbinden</button>
-    <div id="setupError" class="error-msg" style="display:none"></div>
-    <div class="debug-log" id="debugLogSetup"></div>
+<!-- SETUP: Spotify Login -->
+<main id="screen-setup" class="screen">
+  <div class="bar"><h1 class="wordmark">SauerSong<span>+</span></h1></div>
+  <div class="mid">
+    <div class="slot"></div>
+    <h2>Die Musik kennt ihr. Das Jahr auch?</h2>
+    <p>Verbinde einmal dein Spotify Premium, dann spielt jede gescannte Karte ihren Song.</p>
   </div>
+  <div class="foot">
+    <div id="setupError" class="error-msg" style="display:none"></div>
+    <button class="btn btn-spotify" onclick="startSpotifyLogin(SPOTIFY_CLIENT_ID)">Mit Spotify verbinden</button>
+  </div>
+  <div class="debug-log" id="debugLogSetup"></div>
+</main>
 
-  <!-- HOME: Bereit zum Scannen -->
-  <div id="screen-home" class="screen">
-    <div class="spotify-badge" id="spotifyUserBadge">&#9679; Spotify</div>
-    <div class="home-icon">&#127925;</div>
-    <div class="home-text">Tippe auf „N&auml;chste Karte“ und scanne den QR-Code.</div>
-    <button class="btn btn-primary" onclick="startScanner()">&#128247; N&auml;chste Karte</button>
-
+<!-- HOME: Bereit zum Scannen -->
+<main id="screen-home" class="screen">
+  <div class="bar">
+    <h1 class="wordmark">SauerSong<span>+</span></h1>
+    <button class="icon-btn" aria-label="Einstellungen" onclick="openDevicePanel()"><svg class="i"><use href="#i-set"/></svg></button>
+  </div>
+  <div class="mid">
+    <div class="slot"></div>
+    <h2>Karte ziehen, Platte antippen</h2>
+  </div>
+  <div class="foot">
     <div class="status-card" id="spotifyStatusCard">
       <div class="status-row">
         <div>
-          <div class="status-title">Spotify Status</div>
-          <div class="status-value" id="spotifyStatusValue">Pr&uuml;fe…</div>
+          <div class="status-value" id="spotifyStatusValue" role="status">Spotify wird gepr&uuml;ft</div>
+          <div class="status-hint" id="spotifyStatusHint"></div>
         </div>
-        <button class="btn btn-spotify btn-small" id="spotifyWakeBtn" style="display:none;max-width:160px" onclick="openSpotifyApp()">Spotify &ouml;ffnen</button>
+        <button class="btn btn-spotify btn-small" id="spotifyWakeBtn" style="display:none" onclick="openSpotifyApp()">Spotify &ouml;ffnen</button>
       </div>
-      <div class="status-hint" id="spotifyStatusHint"></div>
-      <select class="device-select" id="deviceSelect" style="display:none" onchange="onDeviceSelectChange()"></select>
-      <button class="btn btn-secondary btn-small" id="deviceRefreshBtn" style="display:none;margin-top:10px" onclick="refreshDevices(1)">Ger&auml;te neu laden</button>
+      <select class="field" id="deviceSelect" aria-label="Wiedergabeger&auml;t" style="display:none" onchange="onDeviceSelectChange()"></select>
+      <button class="btn btn-small" id="deviceRefreshBtn" style="display:none" onclick="refreshDevices(1)">Ger&auml;te neu laden</button>
     </div>
-
-    <div class="more-panel">
-      <details class="more">
-        <summary>
-          <span>Optionen</span>
-          <span style="color:rgba(255,255,255,0.5);font-weight:800">+</span>
-        </summary>
-        <div class="more-body">
-          <div class="or-divider" style="margin-top:2px">Manuell</div>
-          <div class="manual-input-row">
-            <input type="number" id="manualInput" min="1" max="270" placeholder="Nr." inputmode="numeric">
-            <button class="btn btn-secondary btn-small" onclick="playManual()">&#9654; Play</button>
-          </div>
-
-          <button class="btn btn-secondary btn-small" onclick="openDevicePanel()">&#128266; Spotify-Ger&auml;te (Details)</button>
-
-          <div class="or-divider" style="margin-top:2px">Debug</div>
-          <div style="display:flex;gap:10px;width:100%;justify-content:center">
-            <button class="btn btn-small btn-secondary" style="max-width:170px" onclick="toggleDebug()">Debug-Log</button>
-            <button class="btn btn-small btn-secondary" style="max-width:170px" onclick="exportLog()">Export</button>
-          </div>
-          <div style="display:flex;gap:10px;width:100%;justify-content:center">
-            <button class="btn btn-small btn-secondary" style="max-width:170px" onclick="copyLog()">Kopieren</button>
-            <button class="btn btn-small btn-secondary" style="max-width:170px" onclick="clearLog()">Leeren</button>
-          </div>
-
-          <button class="btn btn-small subtle-link-btn" onclick="spotifyLogout()">Spotify trennen</button>
-
-          <div class="or-divider" style="margin-top:2px">Playback</div>
-          <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;color:rgba(255,255,255,0.85);font-weight:700">
-            <span>Keep‑Alive bei Stopp</span>
-            <input id="keepAliveToggle" type="checkbox" style="transform:scale(1.2)" onchange="setKeepAlive(this.checked)">
-          </label>
-          <div style="font-size:12px;color:rgba(255,255,255,0.55);line-height:1.35">
-            H&auml;lt Spotify auf dem iPhone aktiv (stumm), damit Play beim n&auml;chsten Scan seltener scheitert.
-          </div>
-        </div>
-      </details>
+    <div class="row">
+      <button class="btn btn-small" onclick="toggleManual()" id="manualToggle" aria-expanded="false" aria-controls="manualRow">Nummer eingeben</button>
+      <button class="btn btn-small" onclick="showSongList()">Songliste</button>
     </div>
-
-    <div class="debug-log" id="debugLog"></div>
+    <div class="row" id="manualRow" hidden>
+      <input class="field" type="number" id="manualInput" min="1" max="270" placeholder="Kartennummer" aria-label="Kartennummer" inputmode="numeric">
+      <button class="btn btn-small btn-primary" onclick="playManual()">Abspielen</button>
+    </div>
   </div>
+  <div class="debug-log" id="debugLog"></div>
+</main>
 
-  <!-- SCAN -->
-  <div id="screen-scan" class="screen">
-    <div id="qr-reader"></div>
-    <div style="font-size:13px;color:var(--text-dim)">Halte die Kamera auf den QR-Code</div>
-    <div class="debug-log" id="debugLogScan"></div>
-    <button class="btn btn-secondary btn-small" onclick="stopScanner()">Abbrechen</button>
+<!-- SCAN -->
+<main id="screen-scan" class="screen">
+  <div class="bar"><h1 class="wordmark">SauerSong<span>+</span></h1></div>
+  <div class="mid">
+    <div class="slot"><div class="scan-window"><div id="qr-reader"></div></div></div>
+    <p id="scanHint" role="status">Halte den QR-Code in die Platte.</p>
   </div>
+  <div class="foot"><button class="btn" onclick="showHome()">Abbrechen</button></div>
+  <div class="debug-log" id="debugLogScan"></div>
+</main>
 
-  <!-- PLAYING -->
-  <div id="screen-playing" class="screen">
-    <div class="playing-card">
-      <div class="playing-cardline">
-        <span id="playingCardLabel">Karte</span> <span id="playingNumber">?</span> <span id="playingTotal" class="playing-total">von 270</span>
-      </div>
-      <div class="playing-subtle">Scan l&auml;uft weiter in der App (Spotify bleibt im Hintergrund)</div>
-    </div>
-    <div id="playingDeviceInfo" style="font-size:12px;color:var(--text-dim);max-width:340px;text-align:center"></div>
-    <button id="openSpotifyPlayBtn" class="btn btn-spotify btn-small" style="display:none" onclick="openSpotifyApp()">Spotify &ouml;ffnen</button>
-    <button id="openTrackBtn" class="btn btn-spotify btn-small" style="display:none" onclick="openCurrentTrack()">Song in Spotify &ouml;ffnen</button>
-    <div class="playing-status"><div class="pulse-dot"></div> Wird abgespielt...</div>
-    <div id="playError" class="error-msg" style="display:none"></div>
-    <button class="btn btn-primary" onclick="nextCard()" style="margin-top:8px">&#127912; N&auml;chste Karte</button>
-    <div style="display:flex;gap:10px;width:100%;max-width:300px;justify-content:center">
-      <button class="btn btn-small btn-secondary" style="max-width:145px" onclick="showSongList()">&#128065; Songs</button>
-      <button class="btn btn-small btn-danger" style="max-width:145px" onclick="stopPlayback()">&#9724; Stopp</button>
-    </div>
-
-    <div class="more-panel" style="margin-top:10px">
-      <details class="more">
-        <summary>
-          <span>Optionen</span>
-          <span style="color:rgba(255,255,255,0.5);font-weight:800">+</span>
-        </summary>
-        <div class="more-body">
-          <button class="btn btn-secondary btn-small" onclick="openDevicePanel()">&#128266; Spotify-Ger&auml;te (Details)</button>
-
-          <div class="or-divider" style="margin-top:2px">Debug</div>
-          <div style="display:flex;gap:10px;width:100%;justify-content:center">
-            <button class="btn btn-small btn-secondary" style="max-width:170px" onclick="toggleDebug()">Debug-Log</button>
-            <button class="btn btn-small btn-secondary" style="max-width:170px" onclick="exportLog()">Export</button>
-          </div>
-          <div style="display:flex;gap:10px;width:100%;justify-content:center">
-            <button class="btn btn-small btn-secondary" style="max-width:170px" onclick="copyLog()">Kopieren</button>
-            <button class="btn btn-small btn-secondary" style="max-width:170px" onclick="clearLog()">Leeren</button>
-          </div>
-
-          <div class="or-divider" style="margin-top:2px">Playback</div>
-          <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;color:rgba(255,255,255,0.85);font-weight:700">
-            <span>Keep‑Alive bei Stopp</span>
-            <input id="keepAliveTogglePlay" type="checkbox" style="transform:scale(1.2)" onchange="setKeepAlive(this.checked)">
-          </label>
-          <div style="font-size:12px;color:rgba(255,255,255,0.55);line-height:1.35">
-            H&auml;lt Spotify aktiv (stumm), damit Play beim n&auml;chsten Scan seltener scheitert.
-          </div>
-
-          <button class="btn btn-small subtle-link-btn" onclick="spotifyLogout()">Spotify trennen</button>
-        </div>
-      </details>
-    </div>
-    <div class="debug-log" id="debugLogPlay"></div>
+<!-- PLAYING -->
+<main id="screen-playing" class="screen">
+  <div class="bar">
+    <div><span id="playingCardLabel">Karte</span> <span id="playingCardNo"></span> <span id="playingTotal" class="playing-total">von 270</span></div>
+    <button class="icon-btn" aria-label="Einstellungen" onclick="openDevicePanel()"><svg class="i"><use href="#i-set"/></svg></button>
   </div>
-
-  <!-- SONG LIST -->
-  <div id="screen-songs" class="screen">
-    <h2 style="font-size:18px">Alle 270 Songs</h2>
-    <div class="song-grid" id="songGrid"></div>
-    <button class="btn btn-secondary btn-small" onclick="showHome()" style="margin-top:8px">&#8592; Zur&uuml;ck</button>
-  </div>
-
-  <!-- DEVICES -->
-  <div id="screen-devices" class="screen">
-    <h2 style="font-size:18px">Spotify-Ger&auml;te</h2>
-    <div class="setup-box" style="margin-top:8px">
-      <h3>Tipps</h3>
-      <ol>
-        <li>&Ouml;ffne die Spotify-App auf dem Zielger&auml;t (Handy/Desktop).</li>
-        <li>Starte kurz einen beliebigen Song und pausiere wieder.</li>
-        <li>Klicke dann hier auf <code>Ger&auml;te aktualisieren</code>.</li>
-      </ol>
-      <button class="btn btn-spotify btn-small" style="margin-top:10px" onclick="openSpotifyApp()">Spotify &ouml;ffnen</button>
+  <div class="mid">
+    <div class="slot"><div class="year" id="year" aria-hidden="true"></div></div>
+    <div class="play-text" aria-live="polite">
+      <div id="solution" hidden></div>
+      <h2 id="playTitle"></h2>
+      <p id="playError" class="error-msg" style="display:none"></p>
+      <p id="playingDeviceInfo"></p>
     </div>
-    <div class="song-grid" id="deviceGrid" style="margin-top:10px"></div>
-    <div style="display:flex;gap:10px;width:100%;max-width:380px">
-      <button class="btn btn-secondary btn-small" onclick="refreshDevices()">Ger&auml;te aktualisieren</button>
-      <button class="btn btn-secondary btn-small" onclick="clearPreferredDevice()">Zielger&auml;t l&ouml;schen</button>
-      <button class="btn btn-primary btn-small" onclick="showHome()">Fertig</button>
-    </div>
-    <div class="debug-log" id="debugLogDevices"></div>
   </div>
-</div>
+  <div class="foot">
+    <button id="openSpotifyPlayBtn" class="btn btn-spotify" style="display:none" onclick="openSpotifyApp()">Spotify &ouml;ffnen</button>
+    <button id="openTrackBtn" class="btn btn-spotify" style="display:none" onclick="openCurrentTrack()">Song in Spotify &ouml;ffnen (verr&auml;t ihn)</button>
+    <button id="retryBtn" class="btn" hidden onclick="retryCard()">Nochmal versuchen</button>
+    <button id="holdBtn" class="btn" type="button">Zum Aufl&ouml;sen gedr&uuml;ckt halten</button>
+    <div class="row">
+      <button class="btn" id="stopBtn" onclick="stopCard()">Stopp</button>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextCard()">N&auml;chste Karte</button>
+    </div>
+  </div>
+  <div class="debug-log" id="debugLogPlay"></div>
+</main>
+
+<!-- SONG LIST -->
+<main id="screen-songs" class="screen">
+  <div class="top"><div class="slot"></div><h2>Alle 270 Songs</h2></div>
+  <div class="tools">
+    <input class="field" type="search" id="songSearch" placeholder="Titel, Interpret oder Nummer" aria-label="Songs durchsuchen" oninput="renderSongs()">
+    <div class="chips" id="decadeChips"></div>
+  </div>
+  <div id="songGrid"></div>
+</main>
+
+<!-- EINSTELLUNGEN -->
+<main id="screen-devices" class="screen">
+  <div class="top"><div class="slot"></div><h2>Einstellungen</h2></div>
+  <section>
+    <h3>Wo soll die Musik spielen?</h3>
+    <p>Fehlt dein Ger&auml;t? &Ouml;ffne dort Spotify, starte kurz einen Song und lade die Liste neu.</p>
+    <div id="deviceGrid"></div>
+    <div class="row">
+      <button class="btn btn-small" onclick="refreshDevices()">Neu laden</button>
+      <button class="btn btn-small" onclick="clearPreferredDevice()">Auswahl l&ouml;schen</button>
+    </div>
+    <button class="btn btn-spotify btn-small" onclick="openSpotifyApp()">Spotify &ouml;ffnen</button>
+    <label class="switch"><span>Spotify bei Stopp wach halten</span><input id="keepAliveToggle" type="checkbox" onchange="setKeepAlive(this.checked)"></label>
+    <p>Spielt nach dem Stopp stumm weiter, damit der n&auml;chste Song zuverl&auml;ssiger startet.</p>
+  </section>
+  <section>
+    <h3>Spotify-Konto</h3>
+    <div class="spotify-badge" id="spotifyUserBadge">Spotify</div>
+    <button class="btn btn-small" onclick="spotifyLogout()">Spotify trennen</button>
+  </section>
+  <section>
+    <details>
+      <summary>Hilfe bei Problemen</summary>
+      <p>Das Protokoll kann Songtitel enthalten.</p>
+      <div class="row"><button class="btn btn-small" onclick="toggleDebug()">Protokoll zeigen</button><button class="btn btn-small" onclick="exportLog()">Speichern</button></div>
+      <div class="row"><button class="btn btn-small" onclick="copyLog()">Kopieren</button><button class="btn btn-small" onclick="clearLog()">Leeren</button></div>
+    </details>
+    <p>Erweiterungsset &middot; 270 Karten</p>
+    <p id="buildInfo"></p>
+  </section>
+  <div class="debug-log" id="debugLogDevices"></div>
+</main>
+
+<div id="toast" role="alert" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
@@ -990,6 +1000,7 @@ function showPlayError(msg, data = null) {
   const el = document.getElementById('playError');
   el.textContent = msg;
   el.style.display = '';
+  setPlayState('error');
   if (data) log('Play-Fehlerdetails', 'err', data);
 }
 
@@ -1035,8 +1046,6 @@ function setKeepAlive(enabled) {
   try {
     const t1 = document.getElementById('keepAliveToggle');
     if (t1) t1.checked = !!keepAliveEnabled;
-    const t2 = document.getElementById('keepAliveTogglePlay');
-    if (t2) t2.checked = !!keepAliveEnabled;
   } catch(e) {}
   log('Keep-Alive ' + (keepAliveEnabled ? 'aktiviert' : 'deaktiviert'), 'info');
 }
@@ -1347,7 +1356,7 @@ async function startPlayback(spotifyTrackId, contextUri = null) {
     if (tr === null) {
       const cls = classifySpotifyPlayerError(lastSpotifyError);
       if (cls === 'no_active_device' || cls === 'device_not_found' || cls === 'not_found') {
-        showPlayError('Spotify ist gerade inaktiv. Öffne Spotify und drücke 1× Play, dann zurück und erneut scannen.', { chosen, lastSpotifyError });
+        showPlayError('Spotify schläft. Öffne es, drücke einmal Play, komm zurück und versuche es nochmal.', { chosen, lastSpotifyError });
         const b = document.getElementById('openSpotifyPlayBtn');
         if (b) b.style.display = '';
         return false;
@@ -1368,7 +1377,7 @@ async function startPlayback(spotifyTrackId, contextUri = null) {
     }
     const cls = classifySpotifyPlayerError(lastSpotifyError);
     if (cls === 'no_active_device' || cls === 'device_not_found' || cls === 'not_found') {
-      showPlayError('Spotify ist gerade inaktiv. Öffne Spotify und drücke 1× Play, dann zurück und erneut scannen.', { chosen, lastSpotifyError });
+      showPlayError('Spotify schläft. Öffne es, drücke einmal Play, komm zurück und versuche es nochmal.', { chosen, lastSpotifyError });
       const b = document.getElementById('openSpotifyPlayBtn');
       if (b) b.style.display = '';
       return false;
@@ -1431,8 +1440,8 @@ async function verifyPlayback(expectedDevice, trackId = null) {
     const item = state.item ? { id: state.item.id, name: state.item.name, artists: (state.item.artists || []).map(a => a.name).join(', ') } : null;
 
     if (el) {
-      const txt = `Gerät: ${devName}${isPlaying ? ' · spielt' : ' · pausiert'}${item ? ` · Track: ${item.name}` : ''}`;
-      el.textContent = txt;
+      // Bewusst ohne Songtitel: der würde die Lösung verraten
+      el.textContent = isPlaying ? `Spielt auf ${devName}` : `Pausiert auf ${devName}`;
     }
     log('Playback-Status', 'info', { attempt: i, isPlaying, device: dev, item });
 
@@ -1522,15 +1531,223 @@ async function stopPlayback() {
 }
 
 // ══════════════════════════════════════════════
+// PLATTE & AUFLÖSUNG
+// ══════════════════════════════════════════════
+// Jahrzehnt -> [Fläche, Schrift, Platte]. Wird vor dem Auflösen nirgends im Spielbildschirm verwendet.
+const DECADES = {
+  1950: ['#F2A7B5', '#4A1428', '#F9C9D2'], 1960: ['#F08A24', '#331300', '#F7A855'],
+  1970: ['#6E3F17', '#FFD98A', '#54300F'], 1980: ['#3B2FB8', '#FFC2E8', '#2C2291'],
+  1990: ['#0B6B4D', '#E9FF9B', '#075039'], 2000: ['#B4D2F0', '#12305C', '#D0E4F8'],
+  2010: ['#B32046', '#FFE3D6', '#8E1435'], 2020: ['#FFD23F', '#2B2350', '#FFE079'],
+};
+const decadeOf = (year) => Math.min(2020, Math.max(1950, Math.floor(year / 10) * 10));
+const GROUND = '#DCE8E8';
+const HOLD_MS = 900;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+let currentCard = null;   // Karte auf dem Spielbildschirm (null bei NFC-Chips)
+let playSeq = 0;          // verwirft Rückmeldungen einer Karte, die nicht mehr dran ist
+let panelReturn = 'screen-home';
+
+// Platte auf den Platzhalter (.slot) des aktiven Bildschirms setzen
+function placeDisc(animate) {
+  const slot = document.querySelector('.screen.active .slot');
+  if (!slot) return;
+  const r = slot.getBoundingClientRect();
+  const disc = $('disc');
+  disc.classList.toggle('still', !animate);
+  disc.style.transform = `translate(${r.left + scrollX}px, ${r.top + scrollY}px) scale(${r.width / 320})`;
+}
+
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.hidden = true; }, 5000);
+}
+
+// Drehung mit Trägheit: rate 1 = 8 s pro Umdrehung
+const spin = { rate: 0, target: 0, angle: 0, last: 0, raf: 0 };
+function spinTo(target) {
+  spin.target = reducedMotion.matches ? 0 : target;
+  if (!spin.raf) { spin.last = performance.now(); spin.raf = requestAnimationFrame(spinFrame); }
+}
+function spinFrame(now) {
+  const dt = Math.min(64, now - spin.last);
+  spin.last = now;
+  spin.rate += (spin.target - spin.rate) * Math.min(1, dt / 160);
+  if (Math.abs(spin.target - spin.rate) < 0.004) spin.rate = spin.target;
+  spin.angle = (spin.angle + spin.rate * dt * 0.045) % 360;
+  $('grooves').style.transform = `rotate(${spin.angle}deg)`;
+  spin.raf = (spin.rate || spin.target) ? requestAnimationFrame(spinFrame) : 0;
+}
+
+// starting | playing | unsure | error | stopping
+function setPlayState(state) {
+  document.body.dataset.play = state;
+  $('playTitle').textContent = {
+    starting: 'Die Musik kommt gleich', playing: 'Jetzt gut zuhören', unsure: 'Hört ihr etwas?',
+    error: 'Die Musik macht Pause', stopping: 'Musik wird gestoppt',
+  }[state];
+  $('retryBtn').hidden = !(state === 'error' || state === 'unsure') || !currentCard;
+  $('stopBtn').disabled = $('nextBtn').disabled = state === 'stopping';
+  spinTo(state === 'playing' ? 1 : 0);
+}
+
+function resetReveal() {
+  cancelHold();
+  document.body.classList.remove('revealed');
+  document.body.style.color = '';
+  ['--ink', '--muted', '--disc', '--groove', '--action', '--on-action'].forEach(p => document.body.style.removeProperty(p));
+  document.querySelector('meta[name=theme-color]').content = GROUND;
+  $('flood').style.background = '';
+  $('year').textContent = '';
+  $('solution').textContent = '';
+  $('solution').hidden = true;
+  $('playTitle').hidden = $('playingDeviceInfo').hidden = false;
+  $('holdBtn').hidden = !currentCard;
+  $('holdBtn').textContent = 'Zum Auflösen gedrückt halten';
+}
+
+function reveal() {
+  const song = SONGS.find(s => s.id === currentCard);
+  if (!song || document.body.classList.contains('revealed')) return;
+  const [ground, ink, disc] = DECADES[decadeOf(song.year)];
+  spinTo(0);
+
+  const r = $('disc').getBoundingClientRect();
+  const flood = $('flood');
+  flood.style.background = ground;
+  flood.style.setProperty('--fx', (r.left + r.width / 2) + 'px');
+  flood.style.setProperty('--fy', (r.top + r.height / 2) + 'px');
+  flood.getBoundingClientRect(); // Startzustand festhalten, damit die Farbe von der Platte aus wächst
+
+  const b = document.body;
+  const vars = { '--ink': ink, '--muted': ink, '--disc': disc, '--groove': ink + '30', '--action': ink, '--on-action': ground };
+  for (const [k, v] of Object.entries(vars)) b.style.setProperty(k, v);
+  b.style.color = ink;
+  b.classList.add('revealed');
+  document.querySelector('meta[name=theme-color]').content = ground;
+
+  $('year').innerHTML = [...String(song.year)].map(d => `<i>${d}</i>`).join('');
+  $('solution').innerHTML = `<span class="sr">${song.year}</span><h2>${esc(song.title)}</h2><p>${esc(song.artist)}</p>`;
+  $('solution').hidden = false;
+  $('playTitle').hidden = $('playingDeviceInfo').hidden = $('holdBtn').hidden = true;
+  try { navigator.vibrate?.(30); } catch {}
+}
+
+// Gedrückt halten bremst die Platte ab und löst nach HOLD_MS auf
+const hold = { start: 0, raf: 0 };
+const canHold = () => document.body.dataset.screen === 'screen-playing' && !!currentCard
+  && !document.body.classList.contains('revealed') && document.body.dataset.play !== 'stopping';
+const showHold = (v) => document.body.style.setProperty('--hold', v);
+
+function beginHold(e) {
+  if (!canHold() || hold.raf || (e.button ?? 0) !== 0) return;
+  hold.start = performance.now();
+  spinTo(0);
+  hold.raf = requestAnimationFrame(holdFrame);
+}
+function holdFrame(now) {
+  const p = Math.max(0, Math.min(1, (now - hold.start) / HOLD_MS));
+  showHold(p);
+  if (p < 1) { hold.raf = requestAnimationFrame(holdFrame); return; }
+  hold.raf = 0;
+  showHold(0);
+  reveal();
+}
+function cancelHold() {
+  if (!hold.raf) return;
+  cancelAnimationFrame(hold.raf);
+  hold.raf = 0;
+  showHold(0);
+  if (document.body.dataset.play === 'playing') spinTo(1);
+}
+
+// Tastatur und Screenreader können nicht halten: zweimal auslösen
+function keyReveal(e) {
+  if (e.detail !== 0 || !canHold()) return;
+  const btn = $('holdBtn');
+  if (btn.dataset.armed) { delete btn.dataset.armed; reveal(); return; }
+  btn.dataset.armed = '1';
+  btn.textContent = 'Zum Auflösen nochmal auslösen';
+  setTimeout(() => {
+    if (!btn.dataset.armed) return;
+    delete btn.dataset.armed;
+    btn.textContent = 'Zum Auflösen gedrückt halten';
+  }, 4000);
+}
+
+function discTap(e) {
+  const s = document.body.dataset.screen;
+  if (s === 'screen-home') startScanner();
+  else if (s === 'screen-playing') keyReveal(e);
+  else if (s === 'screen-songs' || s === 'screen-devices') closePanel();
+}
+
+function closePanel() {
+  const back = panelReturn;
+  panelReturn = 'screen-home';
+  if (back === 'screen-playing') showScreen(back);
+  else showHome();
+}
+
+function toggleManual() {
+  const row = $('manualRow');
+  row.hidden = !row.hidden;
+  $('manualToggle').setAttribute('aria-expanded', String(!row.hidden));
+  if (!row.hidden) $('manualInput').focus();
+}
+
+function retryCard() { if (currentCard) playSong(currentCard); }
+
+async function stopCard() {
+  playSeq++;
+  cancelHold();
+  setPlayState('stopping');
+  await stopPlayback();
+}
+
+window.addEventListener('resize', () => placeDisc(false));
+window.addEventListener('blur', cancelHold);
+document.addEventListener('DOMContentLoaded', () => {
+  for (const el of [$('disc'), $('holdBtn')]) {
+    el.addEventListener('pointerdown', beginHold);
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, cancelHold);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  $('holdBtn').addEventListener('click', keyReveal);
+  // Verschiebt sich das Layout (Statuskarte, Schrift geladen), wandert die Platte mit
+  const ro = new ResizeObserver(() => placeDisc(!$('disc').classList.contains('still')));
+  document.querySelectorAll('.slot, .foot, .play-text').forEach(el => ro.observe(el));
+});
+
+// ══════════════════════════════════════════════
 // SCREEN MANAGEMENT
 // ══════════════════════════════════════════════
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  const first = !document.body.dataset.screen;
+  document.body.dataset.screen = id;
+  if (id !== 'screen-playing' && document.body.classList.contains('revealed')) resetReveal();
+  if (id !== 'screen-playing') spinTo(0);
+  else if (document.body.dataset.play === 'playing') spinTo(1);
+  const disc = document.getElementById('disc');
+  disc.setAttribute('aria-label', {
+    'screen-home': 'Karte scannen', 'screen-playing': 'Auflösen, gedrückt halten',
+    'screen-songs': 'Zurück', 'screen-devices': 'Zurück',
+  }[id] || 'Schallplatte');
+  disc.disabled = id === 'screen-setup' || id === 'screen-scan';
   window.scrollTo(0, 0);
+  placeDisc(!first);
 }
 
 function showHome() {
+  playSeq++;
   if (isScanning) stopScanner();
   scanProcessing = false;
   showScreen('screen-home');
@@ -1543,6 +1760,7 @@ function nextCard() {
   // Primary flow: go straight into scanning the next card
   if (isScanning) stopScanner();
   scanProcessing = false;
+  playSeq++;
   startScanner();
 }
 
@@ -1589,6 +1807,7 @@ function openSpotifyApp() {
 function openDevicePanel() {
   if (isScanning) stopScanner();
   document.getElementById('debugLogDevices').innerHTML = '';
+  panelReturn = document.body.dataset.screen === 'screen-playing' ? 'screen-playing' : 'screen-home';
   showScreen('screen-devices');
   refreshDevices();
 }
@@ -1624,7 +1843,7 @@ function updateSpotifyStatus(devices = null) {
 
   if (spotifyProfile?.product && spotifyProfile.product !== 'premium') {
     statusValue.textContent = 'Premium erforderlich';
-    hint.textContent = `Produkt: ${spotifyProfile.product}. Spotify Free: Scans &ouml;ffnen den Song in Spotify (kein Auto-Play in der App).`;
+    hint.textContent = `Produkt: ${spotifyProfile.product}. Spotify Free: Scans öffnen den Song in Spotify (kein Auto-Play in der App).`;
     wakeBtn.style.display = 'none';
     sel.style.display = 'none';
     refreshBtn.style.display = 'none';
@@ -1635,7 +1854,7 @@ function updateSpotifyStatus(devices = null) {
   const lastCls = classifySpotifyPlayerError(lastSpotifyError);
   if ((lastCls === 'no_active_device' || lastCls === 'device_not_found' || lastCls === 'not_found') &&
       String(lastSpotifyError?.endpoint || '').includes('/me/player')) {
-    statusValue.textContent = 'Inaktiv (Spotify Connect)';
+    statusValue.textContent = 'Spotify schläft gerade';
     hint.textContent = 'Öffne Spotify, drücke 1× Play, dann zurück und scannen.';
     wakeBtn.style.display = '';
     sel.style.display = 'none';
@@ -1647,7 +1866,7 @@ function updateSpotifyStatus(devices = null) {
   const active = list.filter(d => d && d.is_active);
 
   if (active.length === 0) {
-    statusValue.textContent = 'Inaktiv (kein aktives Gerät)';
+    statusValue.textContent = 'Spotify schläft gerade';
     hint.textContent = 'Öffne Spotify, starte kurz irgendeinen Song, dann scannen.';
     wakeBtn.style.display = '';
     sel.style.display = 'none';
@@ -1656,11 +1875,11 @@ function updateSpotifyStatus(devices = null) {
   }
 
   wakeBtn.style.display = 'none';
-  refreshBtn.style.display = '';
+  refreshBtn.style.display = active.length === 1 ? 'none' : '';
 
   if (active.length === 1) {
-    statusValue.textContent = 'Aktiv: ' + active[0].name;
-    hint.textContent = 'Bereit zum Scannen.';
+    statusValue.textContent = 'Musik ist bereit';
+    hint.textContent = 'Spielt auf ' + active[0].name;
     sel.style.display = 'none';
 
     // If user did not pick anything, remember the active phone as last-good
@@ -1679,7 +1898,7 @@ function updateSpotifyStatus(devices = null) {
   statusValue.textContent = 'Mehrere aktive Geräte';
   hint.textContent = 'Wähle, wo abgespielt werden soll.';
   sel.style.display = '';
-  sel.innerHTML = active.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+  sel.innerHTML = active.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
 
   // Keep selection stable: preferred device wins, else current active[0]
   const target = preferredDeviceId && active.some(d => d.id === preferredDeviceId) ? preferredDeviceId : active[0].id;
@@ -1735,18 +1954,16 @@ function updateSpotifyBadge() {
   const el = document.getElementById('spotifyUserBadge');
   if (!el) return;
   if (!spotifyToken) {
-    el.innerHTML = '&#9679; Spotify nicht verbunden';
-    el.style.color = 'var(--text-dim)';
+    el.textContent = 'Spotify nicht verbunden';
     el.classList.add('inactive');
     return;
   }
   let deviceTxt = '';
   if (preferredDeviceId) {
     const label = preferredDeviceName ? preferredDeviceName : (preferredDeviceId.slice(0, 6) + '…');
-    deviceTxt = ' &middot; Zielger&auml;t: ' + label;
+    deviceTxt = ' · Zielgerät: ' + label;
   }
-  el.innerHTML = '&#9679; Spotify verbunden' + deviceTxt;
-  el.style.color = '#1DB954';
+  el.textContent = 'Spotify verbunden' + deviceTxt;
   el.classList.remove('inactive');
 }
 
@@ -1766,20 +1983,14 @@ function renderDevices(devices) {
 
   const html = list.map(d => {
     const isPref = preferredDeviceId && d.id === preferredDeviceId;
-    const badge = d.is_active ? 'AKTIV' : (isPref ? 'ZIEL' : '');
-    const badgeStyle = d.is_active ? 'background:rgba(74,222,128,0.15);color:var(--success);' : (isPref ? 'background:rgba(233,69,96,0.15);color:var(--accent);' : 'color:var(--text-dim);');
-    const safeId = String(d.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    const safeName = String(d.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    const sub = d.__saved ? 'gespeichert · tippen um zu behalten' : `${d.type}${d.volume_percent !== null ? ' · Vol ' + d.volume_percent + '%' : ''}`;
+    const badge = isPref ? 'Gewählt' : (d.is_active ? 'Aktiv' : '');
+    const sub = d.__saved ? 'Gespeichert, gerade nicht sichtbar' : `${d.type}${d.volume_percent !== null ? ' · Lautstärke ' + d.volume_percent + ' %' : ''}`;
     return `
-      <div class="song-item" style="cursor:pointer" onclick="setPreferredDevice('${safeId}','${safeName}')">
+      <button type="button" class="song-item" data-id="${esc(d.id)}" data-name="${esc(d.name)}" onclick="setPreferredDevice(this.dataset.id, this.dataset.name)">
         <div class="song-num">${d.is_active ? '●' : '○'}</div>
-        <div style="flex:1">
-          <div class="song-title">${d.name}</div>
-          <div class="song-artist">${sub}</div>
-        </div>
-        <div class="song-year" style="${badgeStyle}">${badge || '&nbsp;'}</div>
-      </div>`;
+        <div><div class="song-title">${esc(d.name)}</div><div class="song-artist">${esc(sub)}</div></div>
+        <div class="device-badge">${badge}</div>
+      </button>`;
   }).join('');
   grid.innerHTML = html;
 }
@@ -1845,6 +2056,7 @@ async function startScanner() {
   showScreen('screen-scan');
   document.getElementById('debugLogScan').innerHTML = '';
   log('Scanner wird gestartet...', 'info', { secure: window.isSecureContext, host: window.location.hostname });
+  document.getElementById('scanHint').textContent = 'Halte den QR-Code in die Platte.';
   scanProcessing = false;
   lastScanText = '';
   lastScanAt = 0;
@@ -1853,13 +2065,13 @@ async function startScanner() {
   const isLocal = host === 'localhost' || host === '127.0.0.1';
   if (!window.isSecureContext && !isLocal) {
     log('Kamera benötigt HTTPS oder localhost.', 'err');
-    alert('QR-Scan funktioniert nur über HTTPS oder localhost (wegen Kamera-Sicherheit).');
+    toast('Die Kamera funktioniert nur über HTTPS.');
     showHome();
     return;
   }
   if (!window.Html5Qrcode) {
     log('QR-Library fehlt (html5-qrcode).', 'err');
-    alert('QR-Scanner konnte nicht geladen werden.');
+    toast('Der Scanner konnte nicht geladen werden. Prüfe das Internet und lade die Seite neu.');
     showHome();
     return;
   }
@@ -1871,6 +2083,9 @@ async function startScanner() {
   } catch (e) {
     log('Kamera-Liste nicht verfügbar: ' + String(e?.message || e), 'warn');
   }
+
+  // Abgebrochen, während die Kameraliste geladen wurde
+  if (document.body.dataset.screen !== 'screen-scan') return;
 
   // iPhone Pro: die virtuelle Triple-/Dual-Weitwinkel-Kamera schaltet bei kurzer Distanz auf Makro um.
   // Die Standard-Rückkamera (facingMode) fokussiert erst ab ca. 20 cm – Karten nah dran bleiben unscharf.
@@ -1929,17 +2144,29 @@ async function startScanner() {
     return scanner.start({ facingMode: 'environment' }, scanConfig(false), onDecoded, () => {});
   }).then(() => {
     log('Kamera aktiv. Scanne...', 'info');
+    if (document.body.dataset.screen !== 'screen-scan') { isScanning = true; stopScanner(); return; }
+    // Nicht quadratisches Kamerabild so vergrößern, dass es das runde Fenster füllt.
+    // transform statt width/height, weil die Bibliothek den Scanbereich aus der Layoutgröße berechnet.
+    const v = document.querySelector('#qr-reader video');
+    if (v && v.clientHeight) {
+      const q = v.clientWidth / v.clientHeight;
+      document.getElementById('qr-reader').style.transform = `scale(${Math.max(q, 1 / q)})`;
+    }
     logVideo();
   }).catch(err => {
     log('Kamera-Fehler: ' + err, 'err');
-    alert("Kamera konnte nicht gestartet werden.");
+    if (document.body.dataset.screen !== 'screen-scan') return;
+    toast('Die Kamera startet nicht. Erlaube den Zugriff in den Browser-Einstellungen.');
     showHome();
   });
 }
 
 function stopScanner() {
   if (scanner && isScanning) {
-    scanner.stop().then(() => { scanner.clear(); isScanning = false; }).catch(() => { isScanning = false; });
+    const s = scanner;
+    isScanning = false;
+    // stop() wirft synchron, solange die Kamera noch startet; das Aufräumen übernimmt dann der Start selbst
+    try { s.stop().then(() => s.clear()).catch(() => {}); } catch (e) {}
   }
 }
 
@@ -1958,6 +2185,7 @@ function onScanSuccess(decodedText) {
       playSong(cardNum);
     }
   } else {
+    document.getElementById('scanHint').textContent = 'Diese Karte kennen wir nicht.';
     log('Kein gueltiger Code', 'err', { text: String(decodedText).slice(0, 200) });
     scanProcessing = false;
   }
@@ -1971,14 +2199,25 @@ async function playSong(cardNum) {
   if (!song) return;
 
   log('Karte ' + cardNum + ' – starte Spotify Wiedergabe...', 'info');
+  const seq = ++playSeq;
+  currentCard = cardNum;
+  resetReveal();
+  clearPlayError();
+  setPlayState('starting');
+  document.getElementById('playingDeviceInfo').textContent = '';
   document.getElementById('playingNumber').textContent = cardNum;
+  document.getElementById('playingNumber').className = '';
   document.getElementById('playingCardLabel').textContent = 'Karte';
+  document.getElementById('playingCardNo').textContent = cardNum;
   document.getElementById('playingTotal').textContent = 'von ' + SONGS.length;
   document.getElementById('playError').style.display = 'none';
   currentTrackSpotifyId = song.spotify;
   showScreen('screen-playing');
 
   const success = await startPlayback(song.spotify);
+  if (seq !== playSeq) return;
+  if (success) setPlayState('playing');
+  else if (document.body.dataset.play !== 'error') setPlayState('unsure');
   if (success) {
     log('Karte ' + cardNum + ' spielt!', 'info');
   } else {
@@ -1996,8 +2235,16 @@ const NFC_TAGS = {
 
 async function playNfc(nr) {
   const tag = NFC_TAGS[nr];
+  const seq = ++playSeq;
+  currentCard = null;
+  resetReveal();
+  clearPlayError();
+  setPlayState('starting');
+  document.getElementById('playingDeviceInfo').textContent = '';
   document.getElementById('playingNumber').textContent = tag ? tag.name : nr;
-  document.getElementById('playingCardLabel').textContent = tag ? '' : 'Chip';
+  document.getElementById('playingNumber').className = tag ? 'name' : '';
+  document.getElementById('playingCardLabel').textContent = 'Chip';
+  document.getElementById('playingCardNo').textContent = nr;
   document.getElementById('playingTotal').textContent = '';
   document.getElementById('playError').style.display = 'none';
   currentTrackSpotifyId = null;
@@ -2009,6 +2256,9 @@ async function playNfc(nr) {
   }
   log('NFC-Chip ' + nr + ' – starte ' + tag.name, 'info', tag);
   const ok = await startPlayback(null, tag.uri);
+  if (seq !== playSeq) return;
+  if (ok) setPlayState('playing');
+  else if (document.body.dataset.play !== 'error') setPlayState('unsure');
   if (!ok && document.getElementById('playError').style.display !== 'none') {
     // Spotify inaktiv o. ä.: Album direkt in der App öffnen, dort einmal Play
     openSpotifyContext(tag.uri);
@@ -2021,6 +2271,7 @@ async function playNfc(nr) {
 function playManual() {
   const num = parseInt(document.getElementById('manualInput').value);
   if (num >= 1 && num <= SONGS.length) { log('Manuell: Karte ' + num, 'info'); playSong(num); }
+  else toast('Gib eine Nummer von 1 bis ' + SONGS.length + ' ein.');
 }
 
 // ══════════════════════════════════════════════
@@ -2123,10 +2374,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const t = document.getElementById('keepAliveToggle');
     if (t) t.checked = !!keepAliveEnabled;
   } catch(e) {}
-  try {
-    const t = document.getElementById('keepAliveTogglePlay');
-    if (t) t.checked = !!keepAliveEnabled;
-  } catch(e) {}
   // Cleanup: removed spoiler feature
   try { localStorage.removeItem('sauersong_songinfo_v1'); } catch(e) {}
   try {
@@ -2145,14 +2392,32 @@ document.addEventListener('DOMContentLoaded', () => {
 // ══════════════════════════════════════════════
 // SONG LIST (Spoiler)
 // ══════════════════════════════════════════════
+let songDecade = null;
+
 function showSongList() {
-  document.getElementById('songGrid').innerHTML = SONGS.map(s => `
-    <div class="song-item">
-      <div class="song-num">${String(s.id).padStart(2,'0')}</div>
-      <div style="flex:1"><div class="song-title">${s.title}</div><div class="song-artist">${s.artist}</div></div>
-      <div class="song-year">${s.year}</div>
-    </div>`).join('');
+  songDecade = null;
+  document.getElementById('songSearch').value = '';
+  renderSongs();
   showScreen('screen-songs');
+}
+
+function renderSongs() {
+  const colors = (d) => `--c:${DECADES[d][0]};--t:${DECADES[d][1]}`;
+  const chip = (d, text) => `<button type="button" aria-pressed="${songDecade === d}" style="${d ? colors(d) : ''}" onclick="songDecade=${d};renderSongs()">${text}</button>`;
+  const chips = document.getElementById('decadeChips');
+  const pos = chips.scrollLeft;
+  chips.innerHTML = chip(null, 'Alle') + Object.keys(DECADES).map(Number).map(d => chip(d, String(d).slice(2) + 'er')).join('');
+  chips.scrollLeft = pos;
+
+  const q = document.getElementById('songSearch').value.trim().toLowerCase();
+  const list = SONGS.filter(s => (!songDecade || decadeOf(s.year) === songDecade)
+    && (!q || String(s.id) === q || (s.title + ' ' + s.artist).toLowerCase().includes(q)));
+  document.getElementById('songGrid').innerHTML = list.map(s => `
+    <div class="song-item">
+      <div class="song-num">${s.id}</div>
+      <div><div class="song-title">${esc(s.title)}</div><div class="song-artist">${esc(s.artist)}</div></div>
+      <div class="song-year" style="${colors(decadeOf(s.year))}">${s.year}</div>
+    </div>`).join('') || '<p style="padding:24px 0">Kein Song gefunden.</p>';
 }
 </script>
 </body>
